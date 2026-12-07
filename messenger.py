@@ -8,7 +8,7 @@ import random
 import threading
 import time
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 
 import websocket  # pip install websocket-client
 
@@ -105,11 +105,12 @@ class App:
         self.root = root
         self.ws = None
         self.my_name = ""
+        self.my_group = "A"
         self.bugs = []
         self.q = queue.Queue()
         root.title("Mesencer")
         root.configure(bg=BG)
-        root.geometry("380x230")
+        root.geometry("380x285")
         self.login_screen()
         self.setup_boss_key()
         self.root.after(100, self.poll)
@@ -170,6 +171,13 @@ class App:
         self.name_entry.focus()
         tk.Label(self.frame, text="Adını yaz", bg=BG, fg="#8a8a9a",
                  font=("Segoe UI", 9)).pack(pady=(4, 0))
+        tk.Label(self.frame, text="Qrupunu seç", bg=BG, fg="#8a8a9a",
+                 font=("Segoe UI", 9)).pack(pady=(10, 3))
+        self.group_var = tk.StringVar(value="A")
+        self.group_box = ttk.Combobox(self.frame, textvariable=self.group_var,
+                                      values=("A", "B"), state="readonly",
+                                      width=17, justify="center", font=("Segoe UI", 11))
+        self.group_box.pack(ipady=3)
         self.join_btn = tk.Button(self.frame, text="Qoşul", command=self.connect, bg=ACCENT,
                                   fg="white", font=("Segoe UI", 11, "bold"), relief="flat",
                                   padx=24, pady=4)
@@ -185,10 +193,13 @@ class App:
             messagebox.showerror("Xəta", "messenger.py faylında SERVER_URL-i öz Cloudflare "
                                          "ünvanınla dəyiş.")
             return
+        group = self.group_var.get()
         self.join_btn.config(state="disabled", text="Qoşulur...")
         self.root.update_idletasks()
         try:
-            self.ws = websocket.create_connection(SERVER_URL, timeout=10)
+            # A və B qrupları serverdə ayrı otaqlardır.
+            room_url = SERVER_URL.rstrip("/") + "/" + group.lower()
+            self.ws = websocket.create_connection(room_url, timeout=10)
             self.ws.settimeout(None)
             self.ws.send(json.dumps({"name": name}, ensure_ascii=False))
             reply = json.loads(self.ws.recv())
@@ -205,6 +216,8 @@ class App:
                 pass
             return
         self.my_name = name
+        self.my_group = group
+        self.root.title("Mesencer — Qrup " + group)
         self.frame.destroy()
         self.root.unbind("<Return>")
         self.chat_screen()
@@ -220,7 +233,7 @@ class App:
         side = tk.Frame(self.frame, bg=PANEL, width=170)
         side.pack(side="right", fill="y", padx=(8, 0))
         side.pack_propagate(False)
-        tk.Label(side, text="Onlayn", bg=PANEL, fg=ACCENT,
+        tk.Label(side, text="Qrup " + self.my_group + " — Onlayn", bg=PANEL, fg=ACCENT,
                  font=("Segoe UI", 11, "bold")).pack(pady=8)
         self.users_box = tk.Listbox(side, bg=PANEL, fg=FG, font=FONT, relief="flat",
                                     highlightthickness=0, selectbackground=PANEL)
