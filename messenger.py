@@ -107,6 +107,8 @@ class App:
     def __init__(self, root):
         self.root = root
         self.ws = None
+        self.connected = False
+        self.send_lock = threading.Lock()
         self.my_name = ""
         self.my_group = "A"
         self.bugs = []
@@ -118,6 +120,7 @@ class App:
         self.login_screen()
         self.setup_boss_key()
         self.root.after(100, self.poll)
+        self.root.protocol("WM_DELETE_WINDOW", self.close_app)
 
     # ---------- Boss mod: tək Alt basanda gizlən / geri qayıt ----------
     def setup_boss_key(self):
@@ -221,8 +224,14 @@ class App:
             self.ws.send(json.dumps({"name": name}, ensure_ascii=False))
             reply = json.loads(self.ws.recv())
         except Exception:
-            self.join_btn.config(state="normal", text="Qoşul")
-            messagebox.showerror("Xəta", "Serverə qoşulmaq olmadı. İnternetini yoxla.")
+            try:
+                if self.ws:
+                    self.ws.close()
+            except Exception:
+                pass
+            self.ws = None
+            self.join_btn.config(state="normal", text="Qoşul  →")
+            messagebox.showerror("Xəta", "Serverə qoşulmaq olmadı. İnternetini yoxla və bir də cəhd et.")
             return
         if reply.get("type") != "ok":
             self.join_btn.config(state="normal", text="Qoşul")
@@ -232,6 +241,7 @@ class App:
             except Exception:
                 pass
             return
+        self.connected = True
         self.my_name = name
         self.my_group = group
         self.root.title("Mesencer — Qrup " + group)
@@ -291,8 +301,9 @@ class App:
                  font=("Segoe UI", 14, "bold")).pack(anchor="w")
         tk.Label(title_area, text="Qrup " + self.my_group + " • Mesajlar",
                  bg=PANEL, fg=MUTED, font=("Segoe UI", 8)).pack(anchor="w", pady=(2, 0))
-        tk.Label(header, text="● ONLAYN", bg=PANEL, fg=GREEN,
-                 font=("Segoe UI", 8, "bold")).pack(side="right")
+        self.status_label = tk.Label(header, text="● ONLAYN", bg=PANEL, fg=GREEN,
+                                      font=("Segoe UI", 8, "bold"))
+        self.status_label.pack(side="right")
 
         self.text = tk.Text(main, bg=BG, fg=FG, font=FONT, relief="flat",
                             state="disabled", wrap="word", padx=14, pady=10,
@@ -310,31 +321,40 @@ class App:
         self.entry.grid(row=0, column=0, sticky="ew", ipady=8, padx=(0, 8))
         self.entry.bind("<Return>", lambda e: self.send_message())
         self.entry.focus()
-        tk.Button(composer, text="Göndər  ➤", command=self.send_message,
-                  bg=ACCENT, activebackground="#6959e8", fg="white",
-                  activeforeground="white", font=("Segoe UI", 9, "bold"),
-                  relief="flat", padx=13, pady=7, cursor="hand2").grid(row=0, column=1)
+        self.send_btn = tk.Button(composer, text="Göndər  ➤", command=self.send_message,
+                                  bg=ACCENT, activebackground="#6959e8", fg="white",
+                                  activeforeground="white", font=("Segoe UI", 9, "bold"),
+                                  relief="flat", padx=13, pady=7, cursor="hand2")
+        self.send_btn.grid(row=0, column=1)
 
     def send_message(self):
         text = self.entry.get().strip()
-        if text:
-            self.send({"type": "msg", "text": text})
-            self.entry.delete(0, "end")
+        if text and self.connected:
+            if self.send({"type": "msg", "text": text}):
+                self.entry.delete(0, "end")
 
     # ---------- Şəbəkə ----------
     def send(self, obj):
+        if not self.connected or not self.ws:
+            return False
         try:
-            self.ws.send(json.dumps(obj, ensure_ascii=False))
+            with self.send_lock:
+                self.ws.send(json.dumps(obj, ensure_ascii=False))
+            return True
         except Exception:
-            self.q.put({"type": "system", "text": "Bağlantı kəsildi."})
+            self.q.put({"type": "disconnected", "text": "Bağlantı kəsildi. Mesaj göndərilmədi."})
+            return False
 
     def keepalive(self):
         """Hər 25 saniyədən bir 'ping' göndərir ki, bağlantı boş qalıb kəsilməsin."""
+        if not self.connected or not self.ws:
+            return
         try:
-            self.ws.send("ping")
+            with self.send_lock:
+                self.ws.send("ping")
             self.root.after(25000, self.keepalive)
         except Exception:
-            pass
+            self.q.put({"type": "disconnected", "text": "Serverlə bağlantı kəsildi."})
 
     def listen(self):
         try:
@@ -348,12 +368,27 @@ class App:
                     pass  # "pong"
         except Exception:
             pass
-        self.q.put({"type": "system", "text": "Serverlə bağlantı kəsildi."})
+        self.q.put({"type": "disconnected", "text": "Serverlə bağlantı kəsildi."})
 
     def poll(self):
         while not self.q.empty():
             self.handle(self.q.get())
         self.root.after(100, self.poll)
+
+    def close_app(self):
+        self.connected = False
+        try:
+            if self.ws:
+                self.ws.close()
+        except Exception:
+            pass
+        for bug in list(self.bugs):
+            try:
+                bug.win.destroy()
+            except Exception:
+                pass
+        self.bugs.clear()
+        self.root.destroy()
 
     def handle(self, m):
         t = m.get("type")
@@ -361,6 +396,16 @@ class App:
             self.users_box.delete(0, "end")
             for u in m["users"]:
                 self.users_box.insert("end", "● " + u)
+        elif t == "disconnected":
+            self.connected = False
+            if hasattr(self, "status_label"):
+                self.status_label.config(text="● OFFLAYN", fg="#e06c75")
+            if hasattr(self, "send_btn"):
+                self.send_btn.config(state="disabled")
+            self.text.config(state="normal")
+            self.text.insert("end", m.get("text", "Bağlantı kəsildi.") + "\n", "system")
+            self.text.config(state="disabled")
+            self.text.see("end")
         elif t in ("msg", "system"):
             if t == "msg" and m["name"] != self.my_name:
                 self.spawn_bug()
