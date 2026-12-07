@@ -38,6 +38,7 @@ const state = {
   setWebSocketAutoResponse() {},
   getWebSockets() { return sockets; },
 };
+globalThis.WebSocketRequestResponsePair = class { constructor(request, response) { this.request = request; this.response = response; } };
 const room = new Room(state);
 const badName = new FakeSocket();
 sockets.push(badName);
