@@ -397,7 +397,14 @@ class App:
             for u in m["users"]:
                 self.users_box.insert("end", "● " + u)
         elif t == "disconnected":
+            if not self.connected:
+                return
             self.connected = False
+            try:
+                if self.ws:
+                    self.ws.close()
+            except Exception:
+                pass
             if hasattr(self, "status_label"):
                 self.status_label.config(text="● OFFLAYN", fg="#e06c75")
             if hasattr(self, "send_btn"):
