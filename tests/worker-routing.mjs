@@ -56,7 +56,7 @@ bob.sent.length = 0;
 room.webSocketMessage(alice, JSON.stringify({ type: "msg", text: "hello" }));
 assert.ok(bob.sent.some((item) => item.type === "msg" && item.text === "hello"));
 const previousCount = bob.sent.length;
-room.webSocketMessage(alice, JSON.stringify({ type: "msg", text: "bad\\u0001text" }));
+room.webSocketMessage(alice, JSON.stringify({ type: "msg", text: "bad\u0001text" }));
 assert.equal(bob.sent.length, previousCount, "control characters in messages are rejected");
 
 console.log("Worker tests passed.");
