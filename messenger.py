@@ -16,11 +16,14 @@ import websocket  # pip install websocket-client
 SERVER_URL = "wss://mesencer.mubriyzgame.workers.dev"
 # ========================================================================================
 
-BG = "#1e1f26"
-PANEL = "#272935"
-FG = "#e8e8ef"
-ACCENT = "#7c5cff"
-FONT = ("Segoe UI", 11)
+BG = "#10131c"
+PANEL = "#191f2d"
+PANEL2 = "#20283a"
+FG = "#edf1fa"
+MUTED = "#8994aa"
+ACCENT = "#7c6cff"
+GREEN = "#35c98a"
+FONT = ("Segoe UI", 10)
 
 
 class Bug:
@@ -110,7 +113,8 @@ class App:
         self.q = queue.Queue()
         root.title("Mesencer")
         root.configure(bg=BG)
-        root.geometry("380x285")
+        root.geometry("420x440")
+        root.minsize(380, 400)
         self.login_screen()
         self.setup_boss_key()
         self.root.after(100, self.poll)
@@ -160,28 +164,41 @@ class App:
     # ---------- Giriş ekranı ----------
     def login_screen(self):
         self.frame = tk.Frame(self.root, bg=BG)
-        self.frame.pack(expand=True)
-        tk.Label(self.frame, text="Mesencer", font=("Segoe UI", 22, "bold"),
-                 bg=BG, fg=ACCENT).pack(pady=(0, 15))
+        self.frame.pack(fill="both", expand=True)
+        card = tk.Frame(self.frame, bg=PANEL, padx=34, pady=30,
+                        highlightthickness=1, highlightbackground="#2b3448")
+        card.place(relx=0.5, rely=0.5, anchor="center")
+        tk.Label(card, text="M", bg=ACCENT, fg="white",
+                 font=("Segoe UI", 18, "bold"), width=3).pack(pady=(0, 14))
+        tk.Label(card, text="Mesencer", font=("Segoe UI", 25, "bold"),
+                 bg=PANEL, fg=FG).pack()
+        tk.Label(card, text="Öz qrupuna qoşul və söhbətə başla",
+                 bg=PANEL, fg=MUTED, font=("Segoe UI", 10)).pack(pady=(5, 24))
+        tk.Label(card, text="ADIN", bg=PANEL, fg=MUTED,
+                 font=("Segoe UI", 9, "bold")).pack(anchor="w", pady=(0, 7))
         self.name_var = tk.StringVar()
-        self.name_entry = tk.Entry(self.frame, textvariable=self.name_var, font=("Segoe UI", 13),
-                                   bg=PANEL, fg=FG, insertbackground=FG, relief="flat",
-                                   width=20, justify="center")
-        self.name_entry.pack(ipady=6)
+        self.name_entry = tk.Entry(card, textvariable=self.name_var,
+                                   font=("Segoe UI", 12), bg=PANEL2, fg=FG,
+                                   insertbackground=FG, relief="flat", width=29,
+                                   highlightthickness=1, highlightbackground="#303b52",
+                                   highlightcolor=ACCENT)
+        self.name_entry.pack(ipady=11, padx=1)
         self.name_entry.focus()
-        tk.Label(self.frame, text="Adını yaz", bg=BG, fg="#8a8a9a",
-                 font=("Segoe UI", 9)).pack(pady=(4, 0))
-        tk.Label(self.frame, text="Qrupunu seç", bg=BG, fg="#8a8a9a",
-                 font=("Segoe UI", 9)).pack(pady=(10, 3))
+        tk.Label(card, text="QRUP", bg=PANEL, fg=MUTED,
+                 font=("Segoe UI", 9, "bold")).pack(anchor="w", pady=(18, 7))
         self.group_var = tk.StringVar(value="A")
-        self.group_box = ttk.Combobox(self.frame, textvariable=self.group_var,
+        self.group_box = ttk.Combobox(card, textvariable=self.group_var,
                                       values=("A", "B"), state="readonly",
-                                      width=17, justify="center", font=("Segoe UI", 11))
-        self.group_box.pack(ipady=3)
-        self.join_btn = tk.Button(self.frame, text="Qoşul", command=self.connect, bg=ACCENT,
-                                  fg="white", font=("Segoe UI", 11, "bold"), relief="flat",
-                                  padx=24, pady=4)
-        self.join_btn.pack(pady=15)
+                                      width=27, justify="center", font=("Segoe UI", 11))
+        self.group_box.pack(ipady=7)
+        self.join_btn = tk.Button(card, text="Qoşul  →", command=self.connect,
+                                  bg=ACCENT, activebackground="#6959e8",
+                                  fg="white", activeforeground="white",
+                                  font=("Segoe UI", 11, "bold"), relief="flat",
+                                  padx=20, pady=11, cursor="hand2")
+        self.join_btn.pack(fill="x", pady=(24, 0))
+        tk.Label(card, text="Ayrı qruplar • Özəl söhbət otaqları",
+                 bg=PANEL, fg="#69758d", font=("Segoe UI", 8)).pack(pady=(17, 0))
         self.root.bind("<Return>", lambda e: self.connect())
 
     def connect(self):
@@ -226,38 +243,71 @@ class App:
 
     # ---------- Çat ekranı ----------
     def chat_screen(self):
-        self.root.geometry("760x520")
+        self.root.geometry("980x650")
+        self.root.minsize(760, 500)
         self.frame = tk.Frame(self.root, bg=BG)
-        self.frame.pack(fill="both", expand=True, padx=8, pady=8)
+        self.frame.pack(fill="both", expand=True, padx=14, pady=14)
 
-        side = tk.Frame(self.frame, bg=PANEL, width=170)
-        side.pack(side="right", fill="y", padx=(8, 0))
+        side = tk.Frame(self.frame, bg=PANEL, width=205)
+        side.pack(side="left", fill="y", padx=(0, 12))
         side.pack_propagate(False)
-        tk.Label(side, text="Qrup " + self.my_group + " — Onlayn", bg=PANEL, fg=ACCENT,
-                 font=("Segoe UI", 11, "bold")).pack(pady=8)
-        self.users_box = tk.Listbox(side, bg=PANEL, fg=FG, font=FONT, relief="flat",
-                                    highlightthickness=0, selectbackground=PANEL)
-        self.users_box.pack(fill="both", expand=True, padx=6, pady=(0, 6))
+        brand = tk.Frame(side, bg=PANEL)
+        brand.pack(fill="x", padx=17, pady=(20, 24))
+        tk.Label(brand, text="M", bg=ACCENT, fg="white",
+                 font=("Segoe UI", 13, "bold"), width=2, pady=4).pack(side="left")
+        tk.Label(brand, text="  Mesencer", bg=PANEL, fg=FG,
+                 font=("Segoe UI", 14, "bold")).pack(side="left")
+        tk.Label(side, text="SÖHBƏT OTAĞI", bg=PANEL, fg=MUTED,
+                 font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=18)
+        room = tk.Frame(side, bg=PANEL2, padx=12, pady=12)
+        room.pack(fill="x", padx=12, pady=(8, 22))
+        tk.Label(room, text="●", bg=PANEL2, fg=GREEN,
+                 font=("Segoe UI", 12)).pack(side="left")
+        tk.Label(room, text="  Qrup " + self.my_group, bg=PANEL2, fg=FG,
+                 font=("Segoe UI", 11, "bold")).pack(side="left")
+        tk.Label(side, text="İŞTİRAKÇILAR", bg=PANEL, fg=MUTED,
+                 font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=18, pady=(0, 8))
+        self.users_box = tk.Listbox(side, bg=PANEL, fg=FG, font=FONT,
+                                    relief="flat", highlightthickness=0,
+                                    selectbackground=PANEL2, activestyle="none")
+        self.users_box.pack(fill="both", expand=True, padx=12, pady=(0, 12))
+        tk.Label(side, text="Mesencer • v2", bg=PANEL, fg="#65718a",
+                 font=("Segoe UI", 8)).pack(anchor="w", padx=17, pady=(0, 14))
 
         main = tk.Frame(self.frame, bg=BG)
         main.pack(side="left", fill="both", expand=True)
-        self.text = tk.Text(main, bg=PANEL, fg=FG, font=FONT, relief="flat",
-                            state="disabled", wrap="word", padx=8, pady=8)
-        self.text.pack(fill="both", expand=True)
-        self.text.tag_config("name", foreground=ACCENT, font=("Segoe UI", 11, "bold"))
-        self.text.tag_config("time", foreground="#8a8a9a", font=("Segoe UI", 9))
-        self.text.tag_config("system", foreground="#8a8a9a", font=("Segoe UI", 10, "italic"))
+        header = tk.Frame(main, bg=PANEL, padx=18, pady=14)
+        header.pack(fill="x")
+        title_area = tk.Frame(header, bg=PANEL)
+        title_area.pack(side="left")
+        tk.Label(title_area, text="Ümumi söhbət", bg=PANEL, fg=FG,
+                 font=("Segoe UI", 15, "bold")).pack(anchor="w")
+        tk.Label(title_area, text="Qrup " + self.my_group + " • Mesajların",
+                 bg=PANEL, fg=MUTED, font=("Segoe UI", 9)).pack(anchor="w", pady=(3, 0))
+        tk.Label(header, text="● ONLAYN", bg=PANEL, fg=GREEN,
+                 font=("Segoe UI", 8, "bold")).pack(side="right")
 
-        bottom = tk.Frame(main, bg=BG)
-        bottom.pack(fill="x", pady=(8, 0))
-        self.entry = tk.Entry(bottom, font=FONT, bg=PANEL, fg=FG,
-                              insertbackground=FG, relief="flat")
-        self.entry.pack(side="left", fill="x", expand=True, ipady=6)
+        chat_area = tk.Frame(main, bg=BG)
+        chat_area.pack(fill="both", expand=True, pady=12)
+        self.text = tk.Text(chat_area, bg=BG, fg=FG, font=FONT, relief="flat",
+                            state="disabled", wrap="word", padx=18, pady=12,
+                            borderwidth=0, insertbackground=FG)
+        self.text.pack(fill="both", expand=True)
+        self.text.tag_config("name", foreground="#a99cff", font=("Segoe UI", 10, "bold"))
+        self.text.tag_config("time", foreground="#69758d", font=("Segoe UI", 8))
+        self.text.tag_config("system", foreground=MUTED, font=("Segoe UI", 9, "italic"))
+
+        composer = tk.Frame(main, bg=PANEL, padx=12, pady=11)
+        composer.pack(fill="x")
+        self.entry = tk.Entry(composer, font=("Segoe UI", 11), bg=PANEL2, fg=FG,
+                              insertbackground=FG, relief="flat", bd=0)
+        self.entry.pack(side="left", fill="x", expand=True, ipady=11, padx=(0, 10))
         self.entry.bind("<Return>", lambda e: self.send_message())
         self.entry.focus()
-        tk.Button(bottom, text="Göndər", command=self.send_message, bg=ACCENT, fg="white",
-                  font=("Segoe UI", 10, "bold"), relief="flat", padx=14).pack(
-            side="left", padx=(8, 0), ipady=2)
+        tk.Button(composer, text="Göndər  ➤", command=self.send_message,
+                  bg=ACCENT, activebackground="#6959e8", fg="white",
+                  activeforeground="white", font=("Segoe UI", 9, "bold"),
+                  relief="flat", padx=17, pady=10, cursor="hand2").pack(side="right")
 
     def send_message(self):
         text = self.entry.get().strip()
