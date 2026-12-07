@@ -13,6 +13,7 @@ jobs:
       - run: python -m py_compile messenger.py
       - run: node --input-type=module --check < worker.js
         shell: bash
+      - run: node tests/worker-routing.mjs
       - run: pip install pyinstaller websocket-client
       - run: pyinstaller --onefile --windowed --name Mesencer messenger.py
       - uses: softprops/action-gh-release@v2
