@@ -243,71 +243,77 @@ class App:
 
     # ---------- Çat ekranı ----------
     def chat_screen(self):
-        self.root.geometry("980x650")
-        self.root.minsize(760, 500)
+        self.root.geometry("900x600")
+        self.root.minsize(680, 420)
         self.frame = tk.Frame(self.root, bg=BG)
-        self.frame.pack(fill="both", expand=True, padx=14, pady=14)
+        self.frame.pack(fill="both", expand=True, padx=10, pady=10)
 
-        side = tk.Frame(self.frame, bg=PANEL, width=205)
-        side.pack(side="left", fill="y", padx=(0, 12))
+        # Sol panel
+        side = tk.Frame(self.frame, bg=PANEL, width=185)
+        side.pack(side="left", fill="y", padx=(0, 10))
         side.pack_propagate(False)
+
         brand = tk.Frame(side, bg=PANEL)
-        brand.pack(fill="x", padx=17, pady=(20, 24))
+        brand.pack(fill="x", padx=14, pady=(16, 20))
         tk.Label(brand, text="M", bg=ACCENT, fg="white",
-                 font=("Segoe UI", 13, "bold"), width=2, pady=4).pack(side="left")
+                 font=("Segoe UI", 12, "bold"), width=2, pady=4).pack(side="left")
         tk.Label(brand, text="  Mesencer", bg=PANEL, fg=FG,
-                 font=("Segoe UI", 14, "bold")).pack(side="left")
+                 font=("Segoe UI", 13, "bold")).pack(side="left")
+
         tk.Label(side, text="SÖHBƏT OTAĞI", bg=PANEL, fg=MUTED,
-                 font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=18)
-        room = tk.Frame(side, bg=PANEL2, padx=12, pady=12)
-        room.pack(fill="x", padx=12, pady=(8, 22))
-        tk.Label(room, text="●", bg=PANEL2, fg=GREEN,
-                 font=("Segoe UI", 12)).pack(side="left")
+                 font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=15)
+        room = tk.Frame(side, bg=PANEL2, padx=10, pady=10)
+        room.pack(fill="x", padx=10, pady=(7, 18))
+        tk.Label(room, text="●", bg=PANEL2, fg=GREEN).pack(side="left")
         tk.Label(room, text="  Qrup " + self.my_group, bg=PANEL2, fg=FG,
-                 font=("Segoe UI", 11, "bold")).pack(side="left")
+                 font=("Segoe UI", 10, "bold")).pack(side="left")
+
         tk.Label(side, text="İŞTİRAKÇILAR", bg=PANEL, fg=MUTED,
-                 font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=18, pady=(0, 8))
+                 font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=15, pady=(0, 7))
         self.users_box = tk.Listbox(side, bg=PANEL, fg=FG, font=FONT,
                                     relief="flat", highlightthickness=0,
                                     selectbackground=PANEL2, activestyle="none")
-        self.users_box.pack(fill="both", expand=True, padx=12, pady=(0, 12))
+        self.users_box.pack(fill="both", expand=True, padx=10, pady=(0, 10))
         tk.Label(side, text="Mesencer • v2", bg=PANEL, fg="#65718a",
-                 font=("Segoe UI", 8)).pack(anchor="w", padx=17, pady=(0, 14))
+                 font=("Segoe UI", 8)).pack(anchor="w", padx=14, pady=(0, 12))
 
+        # Sağ tərəf: grid composer-i həmişə aşağıda saxlayır
         main = tk.Frame(self.frame, bg=BG)
         main.pack(side="left", fill="both", expand=True)
-        header = tk.Frame(main, bg=PANEL, padx=18, pady=14)
-        header.pack(fill="x")
+        main.grid_columnconfigure(0, weight=1)
+        main.grid_rowconfigure(1, weight=1)
+
+        header = tk.Frame(main, bg=PANEL, padx=14, pady=10)
+        header.grid(row=0, column=0, sticky="ew")
         title_area = tk.Frame(header, bg=PANEL)
         title_area.pack(side="left")
         tk.Label(title_area, text="Ümumi söhbət", bg=PANEL, fg=FG,
-                 font=("Segoe UI", 15, "bold")).pack(anchor="w")
-        tk.Label(title_area, text="Qrup " + self.my_group + " • Mesajların",
-                 bg=PANEL, fg=MUTED, font=("Segoe UI", 9)).pack(anchor="w", pady=(3, 0))
+                 font=("Segoe UI", 14, "bold")).pack(anchor="w")
+        tk.Label(title_area, text="Qrup " + self.my_group + " • Mesajlar",
+                 bg=PANEL, fg=MUTED, font=("Segoe UI", 8)).pack(anchor="w", pady=(2, 0))
         tk.Label(header, text="● ONLAYN", bg=PANEL, fg=GREEN,
                  font=("Segoe UI", 8, "bold")).pack(side="right")
 
-        chat_area = tk.Frame(main, bg=BG)
-        chat_area.pack(fill="both", expand=True, pady=12)
-        self.text = tk.Text(chat_area, bg=BG, fg=FG, font=FONT, relief="flat",
-                            state="disabled", wrap="word", padx=18, pady=12,
+        self.text = tk.Text(main, bg=BG, fg=FG, font=FONT, relief="flat",
+                            state="disabled", wrap="word", padx=14, pady=10,
                             borderwidth=0, insertbackground=FG)
-        self.text.pack(fill="both", expand=True)
+        self.text.grid(row=1, column=0, sticky="nsew", pady=8)
         self.text.tag_config("name", foreground="#a99cff", font=("Segoe UI", 10, "bold"))
         self.text.tag_config("time", foreground="#69758d", font=("Segoe UI", 8))
         self.text.tag_config("system", foreground=MUTED, font=("Segoe UI", 9, "italic"))
 
-        composer = tk.Frame(main, bg=PANEL, padx=12, pady=11)
-        composer.pack(fill="x")
-        self.entry = tk.Entry(composer, font=("Segoe UI", 11), bg=PANEL2, fg=FG,
+        composer = tk.Frame(main, bg=PANEL, padx=9, pady=8)
+        composer.grid(row=2, column=0, sticky="ew")
+        composer.grid_columnconfigure(0, weight=1)
+        self.entry = tk.Entry(composer, font=("Segoe UI", 10), bg=PANEL2, fg=FG,
                               insertbackground=FG, relief="flat", bd=0)
-        self.entry.pack(side="left", fill="x", expand=True, ipady=11, padx=(0, 10))
+        self.entry.grid(row=0, column=0, sticky="ew", ipady=8, padx=(0, 8))
         self.entry.bind("<Return>", lambda e: self.send_message())
         self.entry.focus()
         tk.Button(composer, text="Göndər  ➤", command=self.send_message,
                   bg=ACCENT, activebackground="#6959e8", fg="white",
                   activeforeground="white", font=("Segoe UI", 9, "bold"),
-                  relief="flat", padx=17, pady=10, cursor="hand2").pack(side="right")
+                  relief="flat", padx=13, pady=7, cursor="hand2").grid(row=0, column=1)
 
     def send_message(self):
         text = self.entry.get().strip()
