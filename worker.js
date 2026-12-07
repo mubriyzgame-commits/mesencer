@@ -63,7 +63,7 @@ export class Room {
     if (!myName) {
       const rawName = String(msg.name || "").trim();
       const name = rawName.slice(0, 20);
-      const hasControlChars = /[\\u0000-\\u001f\\u007f]/.test(name);
+      const hasControlChars = /[\u0000-\u001f\u007f]/.test(name);
       const taken = this.users().some((n) => n.toLowerCase() === name.toLowerCase());
       if (!name || hasControlChars || taken) {
         ws.send(JSON.stringify({ type: "error", text: "Ad boşdur və ya artıq istifadə olunur." }));
@@ -80,7 +80,7 @@ export class Room {
     // Sonrakı mesajlar: çat
     if (msg.type === "msg") {
       const text = String(msg.text || "").trim().slice(0, 2000);
-      if (text && !/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/.test(text)) {
+      if (text && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) {
         this.broadcast({ type: "msg", name: myName, text, ts: Date.now() });
       }
     }
@@ -111,7 +111,8 @@ export class Room {
 export default {
   async fetch(request, env) {
     // https://.../ad  -> "ad" adlı ayrıca otaq (boşdursa "main")
-    const room = new URL(request.url).pathname.replace(/^\/+|\/+$/g, "") || "main";
+    const requestedRoom = new URL(request.url).pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
+    const room = requestedRoom === "a" || requestedRoom === "b" ? requestedRoom : "main";
     return env.ROOM.get(env.ROOM.idFromName(room)).fetch(request);
   },
 };
